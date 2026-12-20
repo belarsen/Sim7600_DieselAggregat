@@ -3,7 +3,7 @@
 #include "config.h"
 #include "board_pins.h"
 
-#define FW_VERSION "0.1.0"
+#define FW_VERSION "0.2.0"
 
 #ifndef SIM_PIN
 #define SIM_PIN ""
@@ -57,6 +57,21 @@
 #endif
 #ifndef SMS_TRIES
 #define SMS_TRIES 3
+#endif
+
+// SMS-beholdning på kontantkortet (SMSLEFT): varsel ved så mange igjen
+#ifndef SMS_LOW_WARNING
+#define SMS_LOW_WARNING 20
+#endif
+#ifndef SMS_LOW_REMINDER
+#define SMS_LOW_REMINDER 1              // 1 = send én påminnelse til ALERT_NUMBERS
+#endif
+// SMS-relay
+#ifndef SMS_RELAY_COUNTRY
+#define SMS_RELAY_COUNTRY "47"          // landkode for 8-sifrede nummer uten +
+#endif
+#ifndef SMS_RELAY_MAX_PER_HOUR
+#define SMS_RELAY_MAX_PER_HOUR 10       // vern mot løkker/spam (koster SMS-beholdning)
 #endif
 
 #ifndef MQTT_HOST

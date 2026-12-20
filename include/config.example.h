@@ -33,6 +33,16 @@
 // Innkomne SMS fra andre numre slettes uten å bli vist
 #define ALLOWED_NUMBERS       "+4791234567"
 
+// Kontantkort: påminnelse (én SMS til ALERT_NUMBERS) når så mange SMS er igjen.
+// Beholdningen settes med SMSLEFT <antall> etter påfylling.
+#define SMS_LOW_WARNING       20
+#define SMS_LOW_REMINDER      1               // 0 = bare melding i konsollet og STATUS
+
+// SMS-relay (SMSRELAY ADD <fra> <til>): videresender f.eks. engangskoder fra
+// mobilleverandøren. Tabellen lagres i flash, ikke her.
+#define SMS_RELAY_COUNTRY     "47"            // landkode for 8-sifrede nummer uten +
+#define SMS_RELAY_MAX_PER_HOUR 10
+
 // ---------------------------------------------------------------------
 //  MQTT over mobildata (reserve når hytta ikke har WiFi)
 //  Brokeren må være nåbar fra Internett.

@@ -1,5 +1,7 @@
 #include "Modem.h"
 #include "Settings.h"
+#include "Quota.h"
+#include "Relay.h"
 #include <deque>
 #include <vector>
 #include <mutex>
@@ -353,14 +355,31 @@ bool sendOneSms(const String &number, const String &text) {
     return ok;
 }
 
+// Sender og teller ned SMS-beholdningen. Når den når SMS_LOW_WARNING, sendes
+// én påminnelse til ALERT_NUMBERS (påminnelsen teller også).
+bool sendCounted(const String &number, const String &text) {
+    bool ok = sendOneSms(number, text);
+    if (!ok) return false;
+    Quota::onSent();
+    if (Quota::takeReminder()) {
+        String msg = "Aggregat: bare " + String((long)Quota::get()) +
+                     " SMS igjen paa kontantkortet. Fyll paa og send SMSLEFT <antall>.";
+        forEachNumber(ALERT_NUMBERS, [&](const String &n) {
+            if (sendOneSms(n, msg)) Quota::onSent();
+        });
+        Serial.println("[SMS] Paaminnelse om SMS-beholdningen sendt");
+    }
+    return true;
+}
+
 // true = ferdig (sendt eller gitt opp), false = prøv igjen senere
 bool runSms(Job &j) {
     bool ok = true;
     if (j.a.length()) {
-        ok = sendOneSms(j.a, j.b);
+        ok = sendCounted(j.a, j.b);
     } else {
         int count = 0;
-        forEachNumber(ALERT_NUMBERS, [&](const String &n) { count++; if (!sendOneSms(n, j.b)) ok = false; });
+        forEachNumber(ALERT_NUMBERS, [&](const String &n) { count++; if (!sendCounted(n, j.b)) ok = false; });
         if (!count) ok = false;
     }
     j.tries++;
@@ -388,7 +407,7 @@ int findQuotes(const String &s, int *pos, int n) {
 // Leser én SMS med AT+CMGR.
 //   +CMGR: "REC READ","+4791234567","","26/12/21,00:10:00+04",145,4,0,0,"+4792001000",145,5
 //   Hallo
-bool readSms(int index, Modem::Sms &out) {
+bool readSms(int index, Modem::Sms &out, bool &unread) {
     String resp;
     if (!atCommand(String("AT+CMGR=") + index, &resp, 5000)) return false;
     int nl = resp.indexOf('\n');
@@ -399,6 +418,7 @@ bool readSms(int index, Modem::Sms &out) {
 
     int q[8];
     int nq = findQuotes(head, q, 8);
+    unread = nq >= 2 && head.substring(q[0] + 1, q[1]) == "REC UNREAD";
     if (nq >= 4) out.from = head.substring(q[2] + 1, q[3]);
     if (nq >= 8) out.ts = head.substring(q[6] + 1, q[7]);
     int dcs = 0;                                // tegnkoding: 4. tall etter tidsstempelet
@@ -446,19 +466,19 @@ void checkInbox() {
     }
     for (int idx : found) {
         if (knownOrDeleting(idx)) continue;
-        {
-            std::lock_guard<std::mutex> l(mx);
-            if (inbox.size() >= SMS_CACHE_MAX) return;   // blir liggende på SIM-kortet til det er plass
-        }
         Modem::Sms s;
-        if (!readSms(idx, s)) continue;
+        bool unread = false;
+        if (!readSms(idx, s, unread)) continue;     // AT+CMGR merker den som lest
+        // SMS-relay bare for nye meldinger, så en omstart ikke videresender på nytt
+        if (unread) Relay::incoming(s.from, s.text, sendCounted);
         if (!isAllowed(s.from)) {
             Serial.printf("[SMS] Slettet SMS fra ukjent nummer %s\n", s.from.c_str());
             atCommand(String("AT+CMGD=") + idx, nullptr);
             continue;
         }
-        Serial.printf("[SMS] Ny fra %s: %s\n", s.from.c_str(), s.text.c_str());
+        Serial.printf("[SMS] Fra %s: %s\n", s.from.c_str(), s.text.c_str());
         std::lock_guard<std::mutex> l(mx);
+        if (inbox.size() >= SMS_CACHE_MAX) continue;   // blir liggende på SIM-kortet til det er plass
         inbox.push_back(s);
         st.smsIn = inbox.size();
     }

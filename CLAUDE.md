@@ -18,7 +18,9 @@ Brukeren er norsk: svar, kommentarer i koden og commit-meldinger skrives på nor
   **Ingen buss-kommando får blokkere**: CYD-en venter bare ca. 800 ms på svar.
 - SMS og MQTT-meldinger får løpenummer (ID). `STATUS` viser `SMSOK`/`PUBOK` = siste ID som gikk bra.
   Køene er FIFO, så CYD-en kan merke alt til og med `PUBOK` som publisert.
-- Modemkoden (oppstart, tegnsett, SMS-lesing) er hentet fra `belarsen/sim7600-cli`, som er testet på samme kort.
+- Modemkoden (oppstart, tegnsett, SMS-lesing), `Relay.cpp` (SMS-relay) og `Quota.cpp` (SMS-beholdning) er hentet fra
+  `belarsen/sim7600-cli`, som er testet på samme kort. Begge er trådsikre (mutex) og lagrer i NVS.
+- Alle SMS som sendes, går gjennom `sendCounted()` i `Modem.cpp`, som teller beholdningen og sender påminnelsen.
 
 ## Protokoll (felles med strømstyreren i aggregat-logg)
 - Linjer `SIM <kommando>*XX`, svar `[SIM] OK|ERR ...*XX`. CRC-8, polynom 0x07, start 0, over alt foran `*`.

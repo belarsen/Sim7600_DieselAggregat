@@ -1,5 +1,7 @@
 #include "Commands.h"
 #include "Modem.h"
+#include "Quota.h"
+#include "Relay.h"
 #include "Settings.h"
 #include <Preferences.h>
 
@@ -45,6 +47,8 @@ String cmdStatus() {
     r += " SMSID="; r += String(s.smsLastId);
     r += " SMSOK="; r += String(s.smsOkId);
     r += " SMSFAIL="; r += String(s.smsFailId);
+    int32_t left = Quota::get();
+    r += " SMSLEFT="; r += left < 0 ? String("NA") : String((long)left);
     r += " PUBQ=";  r += String(s.pubQueued);
     r += " PUBID="; r += String(s.pubLastId);
     r += " PUBOK="; r += String(s.pubOkId);
@@ -140,6 +144,8 @@ String cmdOnOff(const String &name, const String &rest, bool &value, bool save) 
 } // namespace
 
 void Commands::begin() {
+    Quota::begin();
+    Relay::begin();
     prefs.begin("sim", false);
     crcOn = prefs.getBool("crc", false);
 }
@@ -156,6 +162,19 @@ String Commands::handle(const char *line) {
     if (cmd == "READSMS") return cmdReadSms(rest);
     if (cmd == "DELSMS") return cmdDelSms(rest);
     if (cmd == "PUB") return cmdPub(rest);
+    if (cmd == "SMSRELAY") return Relay::command(rest);
+    // SMSLEFT [<antall>]. SetAvailableSMSMessages og SMSCOUNT som i sim7600-cli.
+    if (cmd == "SMSLEFT" || cmd == "SMSCOUNT" || cmd == "SETAVAILABLESMSMESSAGES") {
+        if (rest.length()) {
+            String a = rest;
+            a.toUpperCase();
+            long n = a == "OFF" ? -1 : rest.toInt();
+            if (a != "OFF" && (n < 0 || (n == 0 && rest[0] != '0'))) return "ERR SMSLEFT <antall>|OFF";
+            Quota::set(n);
+        }
+        int32_t left = Quota::get();
+        return "OK SMSLEFT=" + (left < 0 ? String("NA") : String((long)left)) + " WARN=" + String(SMS_LOW_WARNING);
+    }
     if (cmd == "CRC") return cmdOnOff("CRC", rest, crcOn, true);
     if (cmd == "MODEM") {
         String a = rest;

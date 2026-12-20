@@ -36,7 +36,8 @@ static void handleConsoleLine(String l) {
     }
     if (upper == "HELP" || upper == "MENU") {
         Serial.println("STATUS | PING | VERSION | SENDSMS [<nummer>] <tekst> | READSMS [<index>]");
-        Serial.println("DELSMS <index>|ALL | PUB <topic> <innhold> | CRC ON|OFF | MODEM ON|OFF | AT...");
+        Serial.println("DELSMS <index>|ALL | SMSRELAY [LIST]|ADD <fra> <til>|DEL <nr> | SMSLEFT [<antall>|OFF]");
+        Serial.println("PUB <topic> <innhold> | CRC ON|OFF | MODEM ON|OFF | AT...");
         return;
     }
     Serial.println(Commands::handle(l.c_str()));
