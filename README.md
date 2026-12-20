@@ -1,0 +1,60 @@
+# SIM-node for kjøreloggen til dieselaggregatet
+
+LilyGO TTGO T-SIM7600E som slave på bussen til [kjøreloggsystemet](https://github.com/belarsen/aggregat-logg).
+CYD-en er master; SIM-noden svarer på adressen `SIM`, på samme måte som strømstyreren svarer på `TINY`.
+
+- **SMS-varsler:** CYD-en sender `SIM SENDSMS <tekst>`, f.eks. når startbatteriet svikter, så et nytt kan
+  bestilles før neste tur til hytta.
+- **Innkomne SMS** fra godkjente numre holdes klare for CYD-en (`READSMS`). Andre slettes.
+- **MQTT over mobildata** (`PUB`): reserve når hytta ikke har WiFi, så ladeloggen og batteristatusen
+  kommer fram også de årene hytta står tom.
+
+## Kobling
+| LilyGO | Til | Merknad |
+|---|---|---|
+| GPIO18 (TX, UART1) | CYD GPIO22 (RX) | Åpen drain, 220 Ω i serie. Felles svarlinje med strømstyreren, pull-up 4,7 kΩ til CYD-ens 3,3 V |
+| GPIO19 (RX, UART1) | CYD GPIO27 (TX) | 1–4,7 kΩ i serie (vern når SIM-noden er strømløs) |
+| GND | Felles jord | |
+| 5 V inn | Egen buck 12→5 V | Må tåle modemets toppstrøm på ca. 2 A. 12 V fra high side-bryteren på strømstyrerens PA3 |
+
+Modemet bruker UART2 (GPIO27 TX / GPIO26 RX) og pinnene i `include/board_pins.h` (fra LilyGO).
+USB-porten er UART0 (konsollet).
+
+Strømmen styres av strømstyreren: `TINY SIMPOWER ON <min>` (standard 5 min) og `TINY SIMPOWER OFF`.
+Den kuttes alltid når CYD-en slås av. Send gjerne `SIM MODEM OFF` (AT+CPOF) noen sekunder før strømmen kuttes.
+
+## Kom i gang
+1. Sett inn SIM-kortet mens kortet er strømløst, og koble til LTE-antennen.
+2. Kopier `include/config.example.h` til `include/config.h` og fyll inn PIN, APN, telefonnumre og MQTT-broker.
+3. Upload og Monitor (115200). Skriv `HELP`. Kommandoene virker også uten bussen, så kortet kan testes alene.
+
+## Kommandoer
+På bussen med `SIM` foran (`SIM STATUS*XX`). I USB-konsollet uten (`STATUS`), og linjer som begynner med
+`AT` går rett til modemet.
+
+| Kommando | Svar | Merknad |
+|---|---|---|
+| `PING` | `OK PONG` | |
+| `STATUS` | `OK MODEM=READY NET=1 CSQ=18 OP=Telenor DATA=1 MQTT=1 SMSIN=0 SMSQ=0 SMSID=3 SMSOK=3 SMSFAIL=0 PUBQ=0 PUBID=12 PUBOK=12 PUBERR=1 CRC=1 FW=0.1.0 UP=95` | Se under |
+| `SENDSMS [<nummer>] <tekst>` | `OK SENDSMS ID=4` | Uten nummer: alle i `ALERT_NUMBERS`. Med æøå maks 70 tegn, ellers 160. `ERR SENDSMS FULL` når køen er full |
+| `READSMS` | `OK READSMS N=2 I=3,5` | Innkomne SMS (plassene på SIM-kortet) |
+| `READSMS <i>` | `OK SMS I=3 FROM=+4791234567 TS=26/12/21,00:10:00+04 TXT=Hei` | Teksten kuttes så svaret holder seg under 240 tegn |
+| `DELSMS <i>` / `DELSMS ALL` | `OK DELSMS 3` | Sletter fra lista og SIM-kortet |
+| `PUB <topic> <innhold>` | `OK PUB ID=13` | Hele topic, f.eks. `PUB aggregat/batteri/lading {...}`. `ERR PUB FULL` ved 32 i kø |
+| `CRC ON\|OFF` | `OK CRC=ON` | ON: busslinjer uten sjekksum ignoreres (lagres i flash) |
+| `MODEM ON\|OFF` | `OK MODEM=OFF` | Slår modemet av (AT+CPOF) eller på igjen |
+| `VERSION` | `OK FW=0.1.0` | |
+
+**Feltene i STATUS**
+| Felt | Betydning |
+|---|---|
+| `MODEM` | `OFF`, `STARTING`, `READY`, `NOSIM` (SIM/PIN-feil) eller `ERROR` (svarer ikke) |
+| `NET` / `CSQ` / `OP` | Registrert på nettet, signal 0–31 (99 = ukjent), operatør |
+| `DATA` / `MQTT` | Mobildata og MQTT-forbindelse oppe |
+| `SMSIN` | Innkomne SMS klare for `READSMS` |
+| `SMSQ` / `SMSID` / `SMSOK` / `SMSFAIL` | SMS i kø, siste ID lagt i kø, siste ID sendt, siste ID som ga opp (etter 3 forsøk) |
+| `PUBQ` / `PUBID` / `PUBOK` / `PUBERR` | MQTT-meldinger i kø, siste ID lagt i kø, siste ID levert, mislykkede forsøk totalt |
+
+**Sikker levering:** køene behandles i rekkefølge, så alt til og med `PUBOK` er levert til brokeren.
+En melding som ikke kommer fram, prøves igjen med økende pause (30 s til 5 min). Kuttes strømmen,
+forsvinner køen; CYD-en ser at `PUBOK` ikke nådde fram og sender på nytt neste gang.
