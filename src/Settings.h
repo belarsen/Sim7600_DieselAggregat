@@ -3,7 +3,7 @@
 #include "config.h"
 #include "board_pins.h"
 
-#define FW_VERSION "0.2.0"
+#define FW_VERSION "0.2.1"
 
 #ifndef SIM_PIN
 #define SIM_PIN ""

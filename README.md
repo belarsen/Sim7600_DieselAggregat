@@ -39,8 +39,8 @@ På bussen med `SIM` foran (`SIM STATUS*XX`). I USB-konsollet uten (`STATUS`), o
 | Kommando | Svar | Merknad |
 |---|---|---|
 | `PING` | `OK PONG` | |
-| `STATUS` | `OK MODEM=READY NET=1 CSQ=18 OP=Telenor DATA=1 MQTT=1 SMSIN=0 SMSQ=0 SMSID=3 SMSOK=3 SMSFAIL=0 SMSLEFT=180 PUBQ=0 PUBID=12 PUBOK=12 PUBERR=1 CRC=1 FW=0.2.0 UP=95` | Se under |
-| `SENDSMS [<nummer>] <tekst>` | `OK SENDSMS ID=4` | Uten nummer: alle i `ALERT_NUMBERS`. Med æøå maks 70 tegn, ellers 160. `ERR SENDSMS FULL` når køen er full |
+| `STATUS` | `OK MODEM=READY NET=1 CSQ=18 OP=Telenor DATA=1 MQTT=1 SMSIN=0 SMSQ=0 SMSID=3 SMSOK=3 SMSFAIL=0 SMSLEFT=180 PUBQ=0 PUBID=12 PUBOK=12 PUBERR=1 CRC=1 FW=0.2.1 UP=95` | Se under |
+| `SENDSMS [<nummer>] <tekst>` | `OK SENDSMS ID=4` | Nummer med eller uten landkode, eller kortnummer på minst 3 sifre (`SENDSMS 2525 saldo`). Uten nummer: alle i `ALERT_NUMBERS`. Med æøå maks 70 tegn, ellers 160. `ERR SENDSMS FULL` når køen er full |
 | `READSMS` | `OK READSMS N=2 I=3,5` | Innkomne SMS (plassene på SIM-kortet) |
 | `READSMS <i>` | `OK SMS I=3 FROM=+4791234567 TS=26/12/21,00:10:00+04 TXT=Hei` | Teksten kuttes så svaret holder seg under 240 tegn |
 | `DELSMS <i>` / `DELSMS ALL` | `OK DELSMS 3` | Sletter fra lista og SIM-kortet |
@@ -51,7 +51,7 @@ På bussen med `SIM` foran (`SIM STATUS*XX`). I USB-konsollet uten (`STATUS`), o
 | `PUB <topic> <innhold>` | `OK PUB ID=13` | Hele topic, f.eks. `PUB aggregat/batteri/lading {...}`. `ERR PUB FULL` ved 32 i kø |
 | `CRC ON\|OFF` | `OK CRC=ON` | ON: busslinjer uten sjekksum ignoreres (lagres i flash) |
 | `MODEM ON\|OFF` | `OK MODEM=OFF` | Slår modemet av (AT+CPOF) eller på igjen |
-| `VERSION` | `OK FW=0.2.0` | |
+| `VERSION` | `OK FW=0.2.1` | |
 
 **Feltene i STATUS**
 | Felt | Betydning |

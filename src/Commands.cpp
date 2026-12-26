@@ -59,11 +59,25 @@ String cmdStatus() {
     return r;
 }
 
-// SENDSMS [+47xxxxxxxx] <tekst>
+// Ser første ord ut som et telefonnummer? "+4791234567", "91234567" og
+// kortnummer som "2525" (minst 3 sifre). Tekst som begynner med et kort tall
+// ("12 V lav") sendes derfor som tekst.
+bool looksLikeNumber(const String &word) {
+    size_t start = word.startsWith("+") ? 1 : 0;
+    size_t digits = word.length() - start;
+    if (digits < 3 || digits > 15) return false;
+    for (size_t i = start; i < word.length(); i++)
+        if (word[i] < '0' || word[i] > '9') return false;
+    return true;
+}
+
+// SENDSMS [<nummer>] <tekst>
 String cmdSendSms(const String &rest) {
     String number, text = rest;
-    if (rest.startsWith("+")) {
-        int sp = rest.indexOf(' ');
+    int firstSp = rest.indexOf(' ');
+    String first = firstSp < 0 ? rest : rest.substring(0, firstSp);
+    if (looksLikeNumber(first)) {
+        int sp = firstSp;
         if (sp < 0) return "ERR SENDSMS [<nummer>] <tekst>";
         number = rest.substring(0, sp);
         text = rest.substring(sp + 1);
