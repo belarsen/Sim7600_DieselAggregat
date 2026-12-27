@@ -44,6 +44,19 @@
 #define SMS_RELAY_MAX_PER_HOUR 10
 
 // ---------------------------------------------------------------------
+//  WiFi og telnet (som på CYD-en): ENABLE TELNET slår telnet fast på
+//  (lagret i flash), DISABLE TELNET av. WiFi er bare på når telnet er på.
+// ---------------------------------------------------------------------
+#define WIFI_SSID             "ditt-nettverk"
+#define WIFI_PASS             "ditt-passord"
+#define WIFI_HOSTNAME         "aggregat-sim"
+#define TELNET_USER           "admin"
+#define TELNET_PASS           "endre-meg"     // telnet kan ikke slås på før dette er endret
+#define TELNET_PORT           23
+#define TELNET_IDLE_MIN       15              // logg ut etter så lang tid uten tastetrykk
+#define TELNET_ALLOWED_IP     ""              // f.eks. "192.168.1.10" = bare den maskinen
+
+// ---------------------------------------------------------------------
 //  MQTT over mobildata (reserve når hytta ikke har WiFi)
 //  Brokeren må være nåbar fra Internett.
 // ---------------------------------------------------------------------

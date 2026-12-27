@@ -1,3 +1,4 @@
+#include "Console.h"
 #include "Quota.h"
 #include "Settings.h"
 #include <Arduino.h>
@@ -39,9 +40,9 @@ void Quota::onSent() {
     if (smsLeft > 0) smsLeft--;
     prefs.putInt("sms", smsLeft);
     if (smsLeft == 0) {
-        Serial.println("[SMS] ADVARSEL: SMS-beholdningen er brukt opp! Fyll paa kontantkortet.");
+        Console.println("[SMS] ADVARSEL: SMS-beholdningen er brukt opp! Fyll paa kontantkortet.");
     } else if (smsLeft <= SMS_LOW_WARNING) {
-        Serial.printf("[SMS] ADVARSEL: bare %ld SMS igjen paa kontantkortet.\n", (long)smsLeft);
+        Console.printf("[SMS] ADVARSEL: bare %ld SMS igjen paa kontantkortet.\n", (long)smsLeft);
     }
     if (smsLeft <= SMS_LOW_WARNING && !warned) {
         warned = true;

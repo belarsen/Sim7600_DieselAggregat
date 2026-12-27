@@ -1,3 +1,4 @@
+#include "Console.h"
 #include "Modem.h"
 #include "Settings.h"
 #include "Quota.h"
@@ -272,21 +273,21 @@ void hwInit() {
 
 bool startModem() {
     setState(Modem::State::Starting);
-    Serial.println("[MODEM] Starter");
+    Console.println("[MODEM] Starter");
     bool alive = waitForAT(3000);
     // Opptil to PWRKEY-pulser: var modemet allerede på vei opp, kan første slå det av
     for (int attempt = 1; !alive && attempt <= 2; attempt++) {
-        Serial.printf("[MODEM] PWRKEY-puls (forsok %d), venter inntil 45 s\n", attempt);
+        Console.printf("[MODEM] PWRKEY-puls (forsok %d), venter inntil 45 s\n", attempt);
         powerKeyPulse(500);
         alive = waitForAT(45000);
     }
     if (!alive) {
-        Serial.println("[MODEM] Svarer ikke paa AT");
+        Console.println("[MODEM] Svarer ikke paa AT");
         setState(Modem::State::Error);
         return false;
     }
     if (!modem.init(SIM_PIN)) {
-        Serial.println("[MODEM] init feilet - sjekk SIM-kortet og PIN");
+        Console.println("[MODEM] init feilet - sjekk SIM-kortet og PIN");
         setState(Modem::State::NoSim);
         return false;
     }
@@ -297,12 +298,12 @@ bool startModem() {
     ready = true;
     setState(Modem::State::Ready);
 
-    Serial.print("[MODEM] Venter paa nettet");
+    Console.print("[MODEM] Venter paa nettet");
     for (int i = 0; i < NETWORK_WAIT_S && !modem.isNetworkConnected(); i++) {
         delay(1000);
         pollUrc();
     }
-    Serial.println(modem.isNetworkConnected() ? " OK" : " ikke ennaa");
+    Console.println(modem.isNetworkConnected() ? " OK" : " ikke ennaa");
     checkSms = true;
     lastStatus = 0;
     return true;
@@ -317,7 +318,7 @@ void stopModem() {
     st.net = st.data = st.mqtt = false;
     st.csq = 99;
     st.op[0] = 0;
-    Serial.println("[MODEM] Av");
+    Console.println("[MODEM] Av");
 }
 
 // ---------------------------------------------------------------------
@@ -367,7 +368,7 @@ bool sendCounted(const String &number, const String &text) {
         forEachNumber(ALERT_NUMBERS, [&](const String &n) {
             if (sendOneSms(n, msg)) Quota::onSent();
         });
-        Serial.println("[SMS] Paaminnelse om SMS-beholdningen sendt");
+        Console.println("[SMS] Paaminnelse om SMS-beholdningen sendt");
     }
     return true;
 }
@@ -383,7 +384,7 @@ bool runSms(Job &j) {
         if (!count) ok = false;
     }
     j.tries++;
-    Serial.printf("[SMS] #%lu %s (forsok %u)\n", (unsigned long)j.id, ok ? "sendt" : "FEIL", j.tries);
+    Console.printf("[SMS] #%lu %s (forsok %u)\n", (unsigned long)j.id, ok ? "sendt" : "FEIL", j.tries);
     if (ok || j.tries >= SMS_TRIES) {
         std::lock_guard<std::mutex> l(mx);
         if (ok) st.smsOkId = j.id; else st.smsFailId = j.id;
@@ -472,11 +473,11 @@ void checkInbox() {
         // SMS-relay bare for nye meldinger, så en omstart ikke videresender på nytt
         if (unread) Relay::incoming(s.from, s.text, sendCounted);
         if (!isAllowed(s.from)) {
-            Serial.printf("[SMS] Slettet SMS fra ukjent nummer %s\n", s.from.c_str());
+            Console.printf("[SMS] Slettet SMS fra ukjent nummer %s\n", s.from.c_str());
             atCommand(String("AT+CMGD=") + idx, nullptr);
             continue;
         }
-        Serial.printf("[SMS] Fra %s: %s\n", s.from.c_str(), s.text.c_str());
+        Console.printf("[SMS] Fra %s: %s\n", s.from.c_str(), s.text.c_str());
         std::lock_guard<std::mutex> l(mx);
         if (inbox.size() >= SMS_CACHE_MAX) continue;   // blir liggende på SIM-kortet til det er plass
         inbox.push_back(s);
@@ -491,12 +492,12 @@ bool mqttConnect() {
     if (mqtt.connected()) return true;
     if (!strlen(MQTT_HOST)) return false;
     if (!modem.isGprsConnected()) {
-        Serial.printf("[DATA] Kobler til APN \"%s\"\n", APN);
+        Console.printf("[DATA] Kobler til APN \"%s\"\n", APN);
         if (!modem.gprsConnect(APN, APN_USER, APN_PASS)) return false;
     }
     bool ok = strlen(MQTT_USER) ? mqtt.connect(MQTT_CLIENT_ID, MQTT_USER, MQTT_PASS)
                                 : mqtt.connect(MQTT_CLIENT_ID);
-    Serial.printf("[MQTT] %s %s:%d (state %d)\n", ok ? "Tilkoblet" : "Fikk ikke kontakt med",
+    Console.printf("[MQTT] %s %s:%d (state %d)\n", ok ? "Tilkoblet" : "Fikk ikke kontakt med",
                   MQTT_HOST, MQTT_PORT, mqtt.state());
     if (!ok) netClient.stop();
     return ok;
@@ -535,8 +536,8 @@ bool runJob(Job &j) {
         case JobType::At: {
             String resp;
             bool ok = atCommand(j.a, &resp, 10000);
-            Serial.print(resp);
-            Serial.println(ok ? "OK" : "(ingen OK)");
+            Console.print(resp);
+            Console.println(ok ? "OK" : "(ingen OK)");
             return true;
         }
         case JobType::DelSms:

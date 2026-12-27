@@ -20,6 +20,9 @@ Brukeren er norsk: svar, kommentarer i koden og commit-meldinger skrives på nor
   Køene er FIFO, så CYD-en kan merke alt til og med `PUBOK` som publisert.
 - Modemkoden (oppstart, tegnsett, SMS-lesing), `Relay.cpp` (SMS-relay) og `Quota.cpp` (SMS-beholdning) er hentet fra
   `belarsen/sim7600-cli`, som er testet på samme kort. Begge er trådsikre (mutex) og lagrer i NVS.
+- `Console.cpp` (fra aggregat-logg/sim7600-cli): **all utskrift går til `Console`, ikke `Serial`**. Speiler til telnet, med
+  mutex fordi modemoppgaven også skriver. `Telnet.cpp`: `ENABLE TELNET`/`DISABLE TELNET` lagres i NVS ("telnet"/"on");
+  modulen eier WiFi og slår det bare på når telnet er på.
 - Alle SMS som sendes, går gjennom `sendCounted()` i `Modem.cpp`, som teller beholdningen og sender påminnelsen.
 
 ## Protokoll (felles med strømstyreren i aggregat-logg)

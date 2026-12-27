@@ -1,3 +1,4 @@
+#include "Console.h"
 #include "Relay.h"
 #include "Settings.h"
 #include <Preferences.h>
@@ -169,13 +170,13 @@ int Relay::incoming(const String &sender, const String &text, SendFn send) {
             sentInWindow = 0;
         }
         if (sentInWindow >= SMS_RELAY_MAX_PER_HOUR) {
-            Serial.printf("[RELAY] Grensen paa %d per time er naadd, %s -> %s ikke sendt.\n",
+            Console.printf("[RELAY] Grensen paa %d per time er naadd, %s -> %s ikke sendt.\n",
                           SMS_RELAY_MAX_PER_HOUR, sender.c_str(), targets[i].c_str());
             continue;
         }
         sentInWindow++;
         bool ok = send(targets[i], buildMessage(sender, text));
-        Serial.printf("[RELAY] %s -> %s: %s\n", sender.c_str(), targets[i].c_str(), ok ? "videresendt" : "FEIL");
+        Console.printf("[RELAY] %s -> %s: %s\n", sender.c_str(), targets[i].c_str(), ok ? "videresendt" : "FEIL");
         if (ok) sent++;
     }
     return sent;

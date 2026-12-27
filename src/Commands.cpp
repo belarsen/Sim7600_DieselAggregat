@@ -2,6 +2,7 @@
 #include "Modem.h"
 #include "Quota.h"
 #include "Relay.h"
+#include "Telnet.h"
 #include "Settings.h"
 #include <Preferences.h>
 
@@ -176,6 +177,14 @@ String Commands::handle(const char *line) {
     if (cmd == "READSMS") return cmdReadSms(rest);
     if (cmd == "DELSMS") return cmdDelSms(rest);
     if (cmd == "PUB") return cmdPub(rest);
+    // ENABLE TELNET / DISABLE TELNET / TELNET (som på CYD-en, lagret i flash)
+    if (cmd == "ENABLE" || cmd == "DISABLE") {
+        String a = rest;
+        a.toUpperCase();
+        if (a != "TELNET") return "ERR " + cmd + " TELNET";
+        return cmd == "ENABLE" ? Telnet::enable() : Telnet::disable();
+    }
+    if (cmd == "TELNET") return Telnet::status();
     if (cmd == "SMSRELAY") return Relay::command(rest);
     // SMSLEFT [<antall>]. SetAvailableSMSMessages og SMSCOUNT som i sim7600-cli.
     if (cmd == "SMSLEFT" || cmd == "SMSCOUNT" || cmd == "SETAVAILABLESMSMESSAGES") {

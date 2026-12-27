@@ -3,7 +3,7 @@
 #include "config.h"
 #include "board_pins.h"
 
-#define FW_VERSION "0.2.1"
+#define FW_VERSION "0.3.0"
 
 #ifndef SIM_PIN
 #define SIM_PIN ""
@@ -92,6 +92,38 @@
 #ifndef PUB_QUEUE_MAX
 #define PUB_QUEUE_MAX 32
 #endif
+// WiFi og telnet (bare på når ENABLE TELNET er gitt)
+#ifndef WIFI_SSID
+#define WIFI_SSID ""
+#endif
+#ifndef WIFI_PASS
+#define WIFI_PASS ""
+#endif
+#ifndef WIFI_HOSTNAME
+#define WIFI_HOSTNAME "aggregat-sim"
+#endif
+#ifndef TELNET_USER
+#define TELNET_USER "admin"
+#endif
+#ifndef TELNET_PASS
+#define TELNET_PASS ""
+#endif
+#ifndef TELNET_PORT
+#define TELNET_PORT 23
+#endif
+#ifndef TELNET_IDLE_MIN
+#define TELNET_IDLE_MIN 15
+#endif
+#ifndef TELNET_MAX_FAILS_TOTAL
+#define TELNET_MAX_FAILS_TOTAL 10
+#endif
+#ifndef TELNET_LOCKOUT_MIN
+#define TELNET_LOCKOUT_MIN 15
+#endif
+#ifndef TELNET_ALLOWED_IP
+#define TELNET_ALLOWED_IP ""
+#endif
+
 #ifndef STATUS_REFRESH_MS
 #define STATUS_REFRESH_MS 30000UL
 #endif

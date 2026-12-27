@@ -10,6 +10,8 @@ CYD-en er master; SIM-noden svarer på adressen `SIM`, på samme måte som strø
   til innlogging på Min side.
 - **SMS-beholdning:** teller ned for hver SMS som sendes, og sender én påminnelse når kontantkortet
   begynner å gå tomt.
+- **Telnet over WiFi:** samme konsoll som på USB, så noden kan testes uten PC-kabel
+  (`ENABLE TELNET`, som på CYD-en).
 - **MQTT over mobildata** (`PUB`): reserve når hytta ikke har WiFi, så ladeloggen og batteristatusen
   kommer fram også de årene hytta står tom.
 
@@ -39,7 +41,7 @@ På bussen med `SIM` foran (`SIM STATUS*XX`). I USB-konsollet uten (`STATUS`), o
 | Kommando | Svar | Merknad |
 |---|---|---|
 | `PING` | `OK PONG` | |
-| `STATUS` | `OK MODEM=READY NET=1 CSQ=18 OP=Telenor DATA=1 MQTT=1 SMSIN=0 SMSQ=0 SMSID=3 SMSOK=3 SMSFAIL=0 SMSLEFT=180 PUBQ=0 PUBID=12 PUBOK=12 PUBERR=1 CRC=1 FW=0.2.1 UP=95` | Se under |
+| `STATUS` | `OK MODEM=READY NET=1 CSQ=18 OP=Telenor DATA=1 MQTT=1 SMSIN=0 SMSQ=0 SMSID=3 SMSOK=3 SMSFAIL=0 SMSLEFT=180 PUBQ=0 PUBID=12 PUBOK=12 PUBERR=1 CRC=1 FW=0.3.0 UP=95` | Se under |
 | `SENDSMS [<nummer>] <tekst>` | `OK SENDSMS ID=4` | Nummer med eller uten landkode, eller kortnummer på minst 3 sifre (`SENDSMS 2525 saldo`). Uten nummer: alle i `ALERT_NUMBERS`. Med æøå maks 70 tegn, ellers 160. `ERR SENDSMS FULL` når køen er full |
 | `READSMS` | `OK READSMS N=2 I=3,5` | Innkomne SMS (plassene på SIM-kortet) |
 | `READSMS <i>` | `OK SMS I=3 FROM=+4791234567 TS=26/12/21,00:10:00+04 TXT=Hei` | Teksten kuttes så svaret holder seg under 240 tegn |
@@ -51,7 +53,9 @@ På bussen med `SIM` foran (`SIM STATUS*XX`). I USB-konsollet uten (`STATUS`), o
 | `PUB <topic> <innhold>` | `OK PUB ID=13` | Hele topic, f.eks. `PUB aggregat/batteri/lading {...}`. `ERR PUB FULL` ved 32 i kø |
 | `CRC ON\|OFF` | `OK CRC=ON` | ON: busslinjer uten sjekksum ignoreres (lagres i flash) |
 | `MODEM ON\|OFF` | `OK MODEM=OFF` | Slår modemet av (AT+CPOF) eller på igjen |
-| `VERSION` | `OK FW=0.2.1` | |
+| `ENABLE TELNET` / `DISABLE TELNET` | `OK TELNET=ON (lagret, ogsaa etter omstart)` | Telnet fast på (lagret i flash) eller av. WiFi er bare på når telnet er på |
+| `TELNET` | `OK TELNET=ON WIFI=1 IP=192.168.1.51 RSSI=-58 PORT=23 USER=admin` | Status. `EXIT` logger ut av telnet-økten |
+| `VERSION` | `OK FW=0.3.0` | |
 
 **Feltene i STATUS**
 | Felt | Betydning |
@@ -63,6 +67,12 @@ På bussen med `SIM` foran (`SIM STATUS*XX`). I USB-konsollet uten (`STATUS`), o
 | `SMSQ` / `SMSID` / `SMSOK` / `SMSFAIL` | SMS i kø, siste ID lagt i kø, siste ID sendt, siste ID som ga opp (etter 3 forsøk) |
 | `SMSLEFT` | SMS igjen på kontantkortet, `NA` når den ikke er satt |
 | `PUBQ` / `PUBID` / `PUBOK` / `PUBERR` | MQTT-meldinger i kø, siste ID lagt i kø, siste ID levert, mislykkede forsøk totalt |
+
+**Telnet:** sett `WIFI_SSID`, `WIFI_PASS`, `TELNET_USER` og `TELNET_PASS` i `config.h`, og skriv
+`ENABLE TELNET` på USB (eller `Sim ENABLE TELNET` fra CYD-ens CLI). Påslåingen lagres i flash, så noden
+kobler seg til WiFi og starter telnet ved hver oppstart til `DISABLE TELNET` gis. Vertsnavnet er
+`aggregat-sim`, og IP-adressen skrives ut og vises med `TELNET`. Én bruker om gangen; 10 feil innlogginger
+stenger i 15 minutter. All utskrift (også fra modemet) vises både på USB og i telnet.
 
 **SMS-relay:** bare nye (uleste) meldinger videresendes, så en omstart ikke sender dem på nytt. Teksten
 kuttes til én SMS, med avsenderen foran når det er plass. Maks `SMS_RELAY_MAX_PER_HOUR` (10) per time,
