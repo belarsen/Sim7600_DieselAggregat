@@ -41,9 +41,10 @@ På bussen med `SIM` foran (`SIM STATUS*XX`). I USB-konsollet uten (`STATUS`), o
 | Kommando | Svar | Merknad |
 |---|---|---|
 | `PING` | `OK PONG` | |
-| `STATUS` | `OK MODEM=READY NET=1 CSQ=18 OP=Telenor DATA=1 MQTT=1 SMSIN=0 SMSQ=0 SMSID=3 SMSOK=3 SMSFAIL=0 SMSLEFT=180 PUBQ=0 PUBID=12 PUBOK=12 PUBERR=1 CRC=1 FW=0.3.0 UP=95` | Se under |
+| `STATUS` | `OK MODEM=READY NET=1 CSQ=18 OP=Telenor DATA=1 MQTT=1 SMSIN=0 SMSQ=0 SMSID=3 SMSOK=3 SMSFAIL=0 SMSLEFT=180 PUBQ=0 PUBID=12 PUBOK=12 PUBERR=1 CRC=1 FW=0.3.1 UP=95` | Se under |
 | `SENDSMS [<nummer>] <tekst>` | `OK SENDSMS ID=4` | Nummer med eller uten landkode, eller kortnummer på minst 3 sifre (`SENDSMS 2525 saldo`). Uten nummer: alle i `ALERT_NUMBERS`. Med æøå maks 70 tegn, ellers 160. `ERR SENDSMS FULL` når køen er full |
 | `READSMS` | `OK READSMS N=2 I=3,5` | Innkomne SMS (plassene på SIM-kortet) |
+| `READSMS ALL` | Alle innkomne SMS med hele teksten | Bare i konsollet (USB/telnet), siden svaret går over flere linjer. Over bussen: `ERR READSMS ALL ONLY ON CONSOLE` |
 | `READSMS <i>` | `OK SMS I=3 FROM=+4791234567 TS=26/12/21,00:10:00+04 TXT=Hei` | Teksten kuttes så svaret holder seg under 240 tegn |
 | `DELSMS <i>` / `DELSMS ALL` | `OK DELSMS 3` | Sletter fra lista og SIM-kortet |
 | `SMSRELAY [LIST]` | `OK SMSRELAY N=1 1=04300>+4791234567` | Videresendingstabellen (maks 8, lagres i flash) |
@@ -55,7 +56,7 @@ På bussen med `SIM` foran (`SIM STATUS*XX`). I USB-konsollet uten (`STATUS`), o
 | `MODEM ON\|OFF` | `OK MODEM=OFF` | Slår modemet av (AT+CPOF) eller på igjen |
 | `ENABLE TELNET` / `DISABLE TELNET` | `OK TELNET=ON (lagret, ogsaa etter omstart)` | Telnet fast på (lagret i flash) eller av. WiFi er bare på når telnet er på |
 | `TELNET` | `OK TELNET=ON WIFI=1 IP=192.168.1.51 RSSI=-58 PORT=23 USER=admin` | Status. `EXIT` logger ut av telnet-økten |
-| `VERSION` | `OK FW=0.3.0` | |
+| `VERSION` | `OK FW=0.3.1` | |
 
 **Feltene i STATUS**
 | Felt | Betydning |

@@ -9,4 +9,7 @@ namespace Commands {
   void   begin();                       // leser innstillinger (CRC) fra flash
   String handle(const char *line);      // f.eks. "STATUS" -> "OK MODEM=READY ..."
   bool   crcRequired();                 // CRC ON: busslinjer uten sjekksum ignoreres
+  // READSMS ALL i konsollet (USB/telnet): alle innkomne SMS med hele teksten,
+  // over flere linjer. På bussen er svaret én linje, så der gjelder READSMS / READSMS <i>.
+  void   printAllSms(Print &out);
 }

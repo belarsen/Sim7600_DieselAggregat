@@ -108,6 +108,9 @@ String cmdReadSms(const String &rest) {
         }
         return r;
     }
+    String a = rest;
+    a.toUpperCase();
+    if (a == "ALL") return "ERR READSMS ALL ONLY ON CONSOLE (USE READSMS <I>)";
     int idx = rest.toInt();
     for (size_t i = 0; i < Modem::smsCount(); i++) {
         Modem::Sms s;
@@ -157,6 +160,28 @@ String cmdOnOff(const String &name, const String &rest, bool &value, bool save) 
 }
 
 } // namespace
+
+// "26/12/29,12:10:00+04" (modemets format) -> "2026-12-29 12:10:00"
+static String niceTs(const String &ts) {
+    if (ts.length() < 17 || ts[2] != '/' || ts[8] != ',') return ts;
+    return "20" + ts.substring(0, 2) + "-" + ts.substring(3, 5) + "-" + ts.substring(6, 8) + " " + ts.substring(9, 17);
+}
+
+void Commands::printAllSms(Print &out) {
+    size_t n = Modem::smsCount();
+    if (!n) {
+        out.println("Ingen innkomne SMS.");
+        return;
+    }
+    out.printf("%u innkomne SMS (eldste forst):\n", (unsigned)n);
+    for (size_t i = 0; i < n; i++) {
+        Modem::Sms s;
+        if (!Modem::smsGet(i, s)) break;
+        out.printf("[%d] %s  fra %s\n", s.index, niceTs(s.ts).c_str(), s.from.c_str());
+        out.printf("    %s\n", s.text.c_str());
+    }
+    out.println("DELSMS <index> eller DELSMS ALL sletter.");
+}
 
 void Commands::begin() {
     Quota::begin();

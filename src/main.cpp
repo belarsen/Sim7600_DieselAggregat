@@ -38,12 +38,16 @@ static void handleConsoleLine(String l) {
         Console.println(Modem::queueAt(l) ? "(sendt til modemet)" : "ERR FULL");
         return;
     }
+    if (upper == "READSMS ALL") {
+        Commands::printAllSms(Console);
+        return;
+    }
     if (upper == "EXIT") {
         if (!Console.lastFromTelnet() || !Telnet::logout()) Console.println("EXIT gjelder bare telnet-okten.");
         return;
     }
     if (upper == "HELP" || upper == "MENU") {
-        Console.println("STATUS | PING | VERSION | SENDSMS [<nummer>] <tekst> | READSMS [<index>]");
+        Console.println("STATUS | PING | VERSION | SENDSMS [<nummer>] <tekst> | READSMS [<index>|ALL]");
         Console.println("DELSMS <index>|ALL | SMSRELAY [LIST]|ADD <fra> <til>|DEL <nr> | SMSLEFT [<antall>|OFF]");
         Console.println("PUB <topic> <innhold> | CRC ON|OFF | MODEM ON|OFF | AT...");
         Console.println("ENABLE TELNET | DISABLE TELNET | TELNET | EXIT (logg ut av telnet)");
